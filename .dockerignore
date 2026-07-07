@@ -1,0 +1,9 @@
+# Evita enviar dependências/artefatos locais para o build das imagens.
+**/node_modules
+**/dist
+.env
+.git
+.gitignore
+deploy/diagnostico-vps.txt
+deploy/servidor-local.mjs
+*.log

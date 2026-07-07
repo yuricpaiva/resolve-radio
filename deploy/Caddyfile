@@ -1,0 +1,20 @@
+# =========================================================
+# Resolve Rádio — Caddy (HTTPS automático)
+# ---------------------------------------------------------
+# {$DOMINIO} e {$EMAIL_SSL} vêm do .env (via docker-compose).
+#
+# - Com um domínio real + DNS apontando para a VPS, o Caddy
+#   emite e renova o certificado Let's Encrypt automaticamente.
+# - Para testar sem domínio (só IP / HTTP), defina no .env:
+#       DOMINIO=:80
+#   que o Caddy serve em HTTP puro na porta 80.
+# =========================================================
+
+{
+	email {$EMAIL_SSL}
+}
+
+{$DOMINIO} {
+	encode gzip
+	reverse_proxy radio_front:80
+}

@@ -1,0 +1,138 @@
+// =========================================================
+// Resolve Rádio — Modelo de dados (Prisma + PostgreSQL)
+// =========================================================
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Tipos de faixa (para a grade de horários) ----
+enum TipoFaixa {
+  MUSICA
+  PROPAGANDA
+}
+
+enum PapelAdmin {
+  ADMIN
+  OPERADOR
+}
+
+// ---- Grupos de lojas (ex.: por região) ----
+// Permite programação diferente por grupo. Faixas/config com
+// grupoId NULL valem para TODAS as lojas (global).
+model GrupoLoja {
+  id          Int          @id @default(autoincrement())
+  nome        String
+  criadoEm    DateTime     @default(now())
+
+  lojas       Loja[]
+  musicas     Musica[]
+  propagandas Propaganda[]
+}
+
+// ---- Lojas (cada uma faz login e reporta status) ----
+model Loja {
+  id         Int         @id @default(autoincrement())
+  codigo     String      @unique            // ex.: LOJA-001
+  nome       String
+  senhaHash  String
+  ativa      Boolean     @default(true)
+  criadaEm   DateTime    @default(now())
+
+  grupoId    Int?
+  grupo      GrupoLoja?  @relation(fields: [grupoId], references: [id], onDelete: SetNull)
+
+  status     StatusLoja?
+}
+
+// ---- Usuários do painel administrativo ----
+model UsuarioAdmin {
+  id         Int         @id @default(autoincrement())
+  email      String      @unique
+  senhaHash  String
+  nome       String
+  papel      PapelAdmin  @default(OPERADOR)
+  ativo      Boolean     @default(true)
+  criadoEm   DateTime    @default(now())
+}
+
+// ---- Músicas ----
+model Musica {
+  id         Int         @id @default(autoincrement())
+  titulo     String
+  artista    String?
+  arquivo    String                        // nome do arquivo ou URL
+  ativa      Boolean     @default(true)
+  criadaEm   DateTime    @default(now())
+
+  grupoId    Int?
+  grupo      GrupoLoja?  @relation(fields: [grupoId], references: [id], onDelete: SetNull)
+
+  horarios   Horario[]
+}
+
+// ---- Propagandas ----
+model Propaganda {
+  id         Int         @id @default(autoincrement())
+  titulo     String
+  arquivo    String
+  ativa      Boolean     @default(true)
+  criadaEm   DateTime    @default(now())
+
+  grupoId    Int?
+  grupo      GrupoLoja?  @relation(fields: [grupoId], references: [id], onDelete: SetNull)
+
+  horarios   Horario[]
+}
+
+// ---- Grade de horários por faixa ----
+// Restringe uma música/propaganda a janelas (inicio-fim) e dias.
+model Horario {
+  id            Int         @id @default(autoincrement())
+  tipo          TipoFaixa
+  inicio        String                      // "HH:MM"
+  fim           String                      // "HH:MM"
+  dias          Int[]       @default([])    // 0=domingo .. 6=sábado (vazio = todos)
+
+  musicaId      Int?
+  musica        Musica?     @relation(fields: [musicaId], references: [id], onDelete: Cascade)
+
+  propagandaId  Int?
+  propaganda    Propaganda? @relation(fields: [propagandaId], references: [id], onDelete: Cascade)
+}
+
+// ---- Configuração global (linha única, id = 1) ----
+model Config {
+  id                    Int      @id @default(1)
+  musicasPorPropaganda  Int      @default(4)
+  minutosPorPropaganda  Int      @default(15)
+  volumeInicial         Float    @default(0.8)
+  embaralharMusicas     Boolean  @default(true)
+  embaralharPropagandas Boolean  @default(false)
+  // Janelas de funcionamento do rádio: [{inicio,fim,dias:[..]}]
+  funcionamento         Json     @default("[]")
+  atualizadaEm          DateTime @updatedAt
+}
+
+// ---- Status/heartbeat de cada loja (monitoramento) ----
+model StatusLoja {
+  lojaId        Int       @id
+  loja          Loja      @relation(fields: [lojaId], references: [id], onDelete: Cascade)
+  ultimaConexao DateTime?
+  tocando       Boolean   @default(false)
+  faixaAtual    String?
+  volume        Int?      // volume atual do player (0 a 100)
+  versaoPlayer  String?
+  ip            String?
+  // ---- Comandos remotos pendentes (aplicados no próximo heartbeat) ----
+  cmdVolume     Int?      // define volume alvo (0 a 100); null = sem comando
+  cmdTocarProp  Boolean   @default(false) // tocar 1 propaganda agora (qualquer)
+  cmdPropId     Int?      // id da propaganda específica a tocar; null = qualquer
+  atualizadaEm  DateTime  @updatedAt
+}

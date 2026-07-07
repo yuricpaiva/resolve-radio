@@ -1,0 +1,12 @@
+Coloque aqui os arquivos .mp3 das PROPAGANDAS.
+
+Os nomes dos arquivos devem corresponder ao campo "arquivo"
+cadastrado em js/playlist.js (array PROPAGANDAS).
+
+Exemplo:
+  prop-01.mp3
+  prop-02.mp3
+  prop-03.mp3
+  ...
+
+Dica: mantenha as propagandas curtas (15s a 60s).

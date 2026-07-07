@@ -1,0 +1,12 @@
+Coloque aqui os arquivos .mp3 das MÚSICAS.
+
+Os nomes dos arquivos devem corresponder ao campo "arquivo"
+cadastrado em js/playlist.js (array MUSICAS).
+
+Exemplo:
+  musica-01.mp3
+  musica-02.mp3
+  musica-03.mp3
+  ...
+
+Formatos recomendados: .mp3 (mais compatível) ou .ogg

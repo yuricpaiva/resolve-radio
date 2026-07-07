@@ -1,0 +1,113 @@
+# =========================================================
+# Resolve Rádio — Orquestração dos containers (autossuficiente)
+# ---------------------------------------------------------
+# 4 serviços, tudo numa rede privada; só o proxy publica portas:
+#   radio_db    → PostgreSQL 15 (privado)
+#   radio_api   → Backend Node 20 + Express + Prisma (privado)
+#   radio_front → Nginx: Painel (React) + Player (loja) + proxy /api (privado)
+#   radio_proxy → Caddy: HTTPS automático (Let's Encrypt) nas portas 80/443
+#
+# Numa VPS nova basta: Docker instalado, DNS do domínio apontando
+# para o IP do servidor, preencher o .env e rodar:
+#   docker compose up -d --build
+# O Caddy emite e renova o certificado SSL sozinho.
+# =========================================================
+
+services:
+  # ----------------------- BANCO DE DADOS -----------------------
+  radio_db:
+    image: postgres:15
+    container_name: radio_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - radio_db_data:/var/lib/postgresql/data
+    networks:
+      - radio_interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ------------------------- BACKEND API ------------------------
+  radio_api:
+    build:
+      context: ./backend
+    container_name: radio_api
+    restart: unless-stopped
+    depends_on:
+      radio_db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@radio_db:5432/${DB_NAME}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_ADMIN: ${JWT_SECRET_ADMIN}
+      # Minutos sem heartbeat para considerar uma loja "offline".
+      OFFLINE_APOS_MINUTOS: ${OFFLINE_APOS_MINUTOS:-3}
+      # Admin inicial (usado pelo seed no primeiro deploy).
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@resolve.local}
+      ADMIN_SENHA: ${ADMIN_SENHA:-trocar@123}
+      ADMIN_NOME: ${ADMIN_NOME:-Administrador}
+      PASTA_AUDIOS: /app/audios
+    volumes:
+      # Áudios ficam no disco da VPS (persistem entre deploys).
+      - radio_audios:/app/audios
+    networks:
+      - radio_interna
+    # Sincroniza o schema no banco, garante o seed inicial e sobe a API.
+    command: sh -c "npx prisma db push --skip-generate && node prisma/seed.js && node src/servidor.js"
+
+  # ------------------------ FRONT (NGINX) -----------------------
+  radio_front:
+    build:
+      context: .
+      dockerfile: ./deploy/front.Dockerfile
+    container_name: radio_front
+    restart: unless-stopped
+    depends_on:
+      - radio_api
+    volumes:
+      # Serve os áudios como arquivos estáticos (mesmo volume da API).
+      - radio_audios:/usr/share/nginx/audios:ro
+    networks:
+      - radio_interna
+
+  # --------------------- PROXY / HTTPS (CADDY) ------------------
+  radio_proxy:
+    image: caddy:2-alpine
+    container_name: radio_proxy
+    restart: unless-stopped
+    depends_on:
+      - radio_front
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Domínio público e e-mail para o Let's Encrypt (definidos no .env).
+      DOMINIO: ${DOMINIO}
+      EMAIL_SSL: ${EMAIL_SSL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - radio_interna
+
+# --------------------------- VOLUMES ---------------------------
+volumes:
+  radio_db_data:
+  radio_audios:
+  caddy_data:
+  caddy_config:
+
+# --------------------------- REDES -----------------------------
+networks:
+  # Rede privada do rádio (db + api + front + proxy).
+  radio_interna:
+    driver: bridge

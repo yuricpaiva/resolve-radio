@@ -1,0 +1,21 @@
+# Segredos
+.env
+deploy/diagnostico-vps.txt
+
+# Dependências
+node_modules/
+**/node_modules/
+
+# Builds
+painel-admin/dist/
+backend/dist/
+
+# Áudios locais de teste (em produção ficam no volume Docker)
+player-loja/assets/musicas/*.mp3
+player-loja/assets/propagandas/*.mp3
+backend/audios/
+
+# Logs / SO
+*.log
+.DS_Store
+Thumbs.db

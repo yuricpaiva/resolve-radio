@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Resolve Rádio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+<body>
+    <div class="bg-decor" aria-hidden="true"></div>
+
+    <!-- Tela de login da loja (exibida enquanto não há sessão) -->
+    <div class="login" id="loginTela" hidden>
+        <form class="login__card" id="loginForm">
+            <div class="login__brand">
+                <span class="login__badge">
+                    <img src="assets/logo.svg" alt="" class="login__logo" draggable="false">
+                </span>
+                <h1 class="login__titulo">Resolve Rádio</h1>
+                <p class="login__sub">Acesso da loja</p>
+            </div>
+
+            <div class="login__erro" id="loginErro" hidden></div>
+
+            <div class="field">
+                <label class="login__label" for="loginCodigo">Código da loja</label>
+                <input class="login__input" id="loginCodigo" type="text" autocomplete="username" placeholder="LOJA-001" required>
+            </div>
+            <div class="field">
+                <label class="login__label" for="loginSenha">Senha</label>
+                <input class="login__input" id="loginSenha" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </div>
+
+            <button class="login__btn" id="loginBtn" type="submit">Entrar</button>
+            <p class="login__rodape">Resolve Rádio · Transmissão corporativa</p>
+        </form>
+    </div>
+
+    <!-- Camada que bloqueia interações de teclado indevidas é tratada no JS -->
+    <main class="player" role="application" aria-label="Resolve Rádio" id="playerTela" hidden>
+
+        <header class="topbar">
+            <span class="topbar__loja" id="lojaNome">Loja</span>
+            <div class="topbar__dir">
+                <span class="pill-live" id="aoVivo"><span class="pill-live__dot"></span>No ar</span>
+                <button class="topbar__sair" id="sairBtn" type="button" title="Sair da loja" aria-label="Sair da loja">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 17l5-5-5-5M21 12H9M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="brand">
+            <span class="brand__badge">
+                <img src="assets/logo.svg" alt="Resolve Rádio" class="brand__logo" draggable="false">
+            </span>
+            <h1 class="brand__name">Resolve Rádio</h1>
+        </div>
+
+        <section class="now-playing" aria-live="polite">
+            <span class="now-playing__badge" id="trackBadge">Música</span>
+            <p class="now-playing__label">Tocando agora</p>
+            <h2 class="now-playing__title" id="trackTitle">Iniciando transmissão…</h2>
+            <p class="now-playing__artist" id="trackArtist">&nbsp;</p>
+        </section>
+
+        <div class="equalizer" id="equalizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+        </div>
+
+        <section class="controls">
+            <button class="controls__play" id="playBtn" type="button" aria-label="Reproduzir ou pausar">
+                <svg class="icon icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="icon icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            </button>
+
+            <div class="controls__volume">
+                <svg class="icon icon--vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4.03v8.06A4.5 4.5 0 0 0 16.5 12z"/></svg>
+                <input type="range" id="volume" class="controls__slider" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+                <span class="controls__volpct" id="volPct">80%</span>
+            </div>
+        </section>
+
+        <footer class="status" id="status" aria-live="polite">Conectado</footer>
+    </main>
+
+    <!-- Ordem de carregamento: config → playlists → utilitários → api → player -->
+    <script src="js/config.js"></script>
+    <script src="js/playlist.js"></script>
+    <script src="js/schedule.js"></script>
+    <script src="js/api-loja.js"></script>
+    <script src="js/remote.js"></script>
+    <script src="js/player.js"></script>
+</body>
+</html>
